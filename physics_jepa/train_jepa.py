@@ -5,6 +5,11 @@ from omegaconf import OmegaConf
 from .train import Trainer
 from .utils.hydra import compose
 
+#added
+import numpy as np
+import random
+import torch
+
 class JepaTrainer(Trainer):
     def __init__(self, cfg):
         super().__init__(cfg)
@@ -39,6 +44,15 @@ if __name__ == "__main__":
     # cfg.train.predictor_path = args.predictor_path
     
     cfg.model.objective = "jepa"
+
+    #random seeding for reproducibility
+    cfg.seed = 42
+    random.seed(cfg.seed)
+    np.random.seed(cfg.seed)
+    torch.manual_seed(cfg.seed)
+
+    torch.backends.cudnn.benchmark = False
+    torch.use_deterministic_algorithms(True, warn_only=True)
 
     print(OmegaConf.to_yaml(cfg, resolve=True))
 

@@ -6,6 +6,9 @@ from torch.utils.data import IterableDataset
 from torch.nn import MSELoss
 
 import os
+# Checkpointing: capture Python and NumPy random states.
+import random
+import numpy as np
 from pathlib import Path
 from tqdm import tqdm
 from einops import rearrange
@@ -122,10 +125,23 @@ class Trainer:
         date_str = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
         out_path = Path(self.cfg.out_path) / f"{run_name}_{date_str}"
 
+        # Checkpointing: restore an existing run before entering the epoch loop.
+        resume_checkpoint = self.train_cfg.get("resume_checkpoint")
+        start_epoch = 0
+        if resume_checkpoint:
+            if self.world_size != 1 or self.is_iterable_dataset:
+                raise ValueError("Epoch checkpointing requires a single process and a map-style dataset.")
+            resume_checkpoint = Path(resume_checkpoint)
+            if resume_checkpoint.is_file():
+                start_epoch, out_path = self._restore_training_state(
+                    resume_checkpoint, model_components, optimizer, lr_scheduler
+                )
+                print(f"Resuming at epoch {start_epoch + 1} from {resume_checkpoint}", flush=True)
+
+        # Checkpointing: skip completed epochs and resume the progress bar.
+        epochs = range(start_epoch, self.train_cfg.num_epochs)
         if self.rank == 0:
-            epochs = tqdm(range(self.train_cfg.num_epochs))
-        else:
-            epochs = range(self.train_cfg.num_epochs)
+            epochs = tqdm(epochs, initial=start_epoch, total=self.train_cfg.num_epochs)
 
         for epoch in epochs:
             if self.train_cfg.get("not_from_embeddings", False): # compute embeddings at each epoch
@@ -213,7 +229,61 @@ class Trainer:
                 for i, component in enumerate(model_components):
                     torch.save(component.state_dict(), out_path / f"{component.__class__.__name__}_{epoch}.pth")
 
+            # Checkpointing: save progress once the epoch and validation finish.
+            if resume_checkpoint:
+                self._save_training_state(
+                    resume_checkpoint, epoch + 1, out_path, model_components, optimizer, lr_scheduler
+                )
+
         distprint(f"all checkpoints saved to {out_path}", local_rank=self.rank)
+
+    # Checkpointing: write the state needed to continue the training run.
+    def _save_training_state(self, path, next_epoch, out_path, model_components, optimizer, scheduler):
+        numpy_rng = np.random.get_state()
+        state = {
+            "next_epoch": next_epoch,
+            "out_path": str(out_path),
+            "config": OmegaConf.to_yaml(self.cfg, resolve=True),
+            "models": [component.state_dict() for component in model_components],
+            "optimizer": optimizer.state_dict(),
+            "scheduler": scheduler.state_dict() if scheduler is not None else None,
+            # The existing loop can carry accumulated gradients into the next epoch.
+            "gradients": [
+                [param.grad for param in component.parameters()]
+                for component in model_components
+            ],
+            "python_rng": random.getstate(),
+            "numpy_rng": (numpy_rng[0], numpy_rng[1].tolist(), *numpy_rng[2:]),
+            "torch_rng": torch.get_rng_state(),
+            "cuda_rng": torch.cuda.get_rng_state(self.rank),
+        }
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary_path = path.with_suffix(path.suffix + ".tmp")
+        torch.save(state, temporary_path)
+        temporary_path.replace(path)
+        print(f"Saved resume checkpoint after epoch {next_epoch}: {path}", flush=True)
+
+    # Checkpointing: restore training state and recover the next epoch.
+    def _restore_training_state(self, path, model_components, optimizer, scheduler):
+        state = torch.load(path, map_location="cpu", weights_only=True)
+        if state["config"] != OmegaConf.to_yaml(self.cfg, resolve=True):
+            raise ValueError(f"Configuration differs from the checkpoint at {path}.")
+        for component, weights, gradients in zip(
+            model_components, state["models"], state["gradients"], strict=True
+        ):
+            component.load_state_dict(weights)
+            for param, gradient in zip(component.parameters(), gradients, strict=True):
+                if gradient is not None:
+                    param.grad = gradient.to(param.device)
+        optimizer.load_state_dict(state["optimizer"])
+        if scheduler is not None:
+            scheduler.load_state_dict(state["scheduler"])
+        random.setstate(state["python_rng"])
+        numpy_name, numpy_keys, *numpy_state = state["numpy_rng"]
+        np.random.set_state((numpy_name, np.asarray(numpy_keys, dtype=np.uint32), *numpy_state))
+        torch.set_rng_state(state["torch_rng"])
+        torch.cuda.set_rng_state(state["cuda_rng"], self.rank)
+        return state["next_epoch"], Path(state["out_path"])
 
     def step(self, batch, model_components, loss_fn, device, log=False):
         if 'context' in batch: # B C T H W

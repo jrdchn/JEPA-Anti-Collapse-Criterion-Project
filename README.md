@@ -1,3 +1,75 @@
+# JEPA Anti-Collapse Criterion Project
+
+This team project builds on [Representation Learning for Spatiotemporal Physical Systems](https://arxiv.org/abs/2603.13227). We train JEPAs on The Well's active-matter simulations and evaluate how well the frozen encoders preserve information about the simulator parameters α (active dipole strength) and ζ (alignment strength).
+
+## Active-matter workflow
+
+Run these commands from the repo root with the project Python environment active. Use a GPU job on NYU Open OnDemand Burst for training and feature extraction. The probe evaluation runs on CPU, either on the cluster or locally with the exported files.
+
+### 1. Train or restore a baseline
+
+Set `THE_WELL_DATA_DIR` to the parent directory of `active_matter`. The loader reads the official splits under `active_matter/data/`. If your copy of the Fall 2026 YAML is at the repo root, copy it into `configs/` so Hydra can find the shared dataset and model configs beside it.
+
+```bash
+export THE_WELL_DATA_DIR="/scratch/$USER/data"
+export WANDB_MODE=offline
+if [ ! -f configs/train_activematter_fall26.yaml ]; then
+    cp train_activematter_fall26.yaml configs/
+fi
+
+python -m physics_jepa.train_jepa configs/train_activematter_fall26.yaml \
+  train.num_epochs=6 train.run_name=vicreg-6ep-seed42 \
+  "++train.resume_checkpoint=/scratch/$USER/fall26/checkpoints/vicreg-6ep-seed42.pt"
+```
+
+Use the same architecture, six-epoch budget, and seed (42) across baselines. Give each run a distinct `train.run_name` and resume checkpoint path.
+
+| Baseline | Loss overrides |
+|---|---|
+| VICReg | Use the Fall 2026 YAML defaults. |
+| SIGReg | Add `++model.loss=gaussian_matching`. |
+| No anti-collapse | Add `train.std_coeff=0 train.cov_coeff=0`. |
+
+Rerun the same training command to resume after the last completed epoch. For evaluation, use the final `ConvEncoder_5.pth` and the `config.yaml` in its run directory. The filenames count from zero, so `_5` is epoch six. Teammates can share those two files together and start at step 2. The full resume checkpoint is for continuing training.
+
+### 2. Extract features with the frozen encoder
+
+`extract_embeddings.py` reconstructs the encoder from the config beside the checkpoint. It runs clean context clips from the official train and validation splits through the frozen encoder and saves full feature grids, paired α and ζ labels, clip IDs, and checkpoint metadata. Use a separate prefix for each encoder.
+
+```bash
+checkpoint=/path/to/vicreg-run/ConvEncoder_5.pth
+
+python -u extract_embeddings.py \
+  --checkpoint "$checkpoint" \
+  --data-dir "$THE_WELL_DATA_DIR/active_matter" \
+  --output-prefix embeddings/full-grid/vicreg
+```
+
+This creates `vicreg_train.npz` and `vicreg_val.npz`. Full grids can be large, so scoring them on the cluster avoids a local transfer. Both readouts below reuse the same export.
+
+### 3. Score the probes and diagnose collapse
+
+`evaluate.py` fits a fresh single linear layer and/or a 5-neighbor kNN regressor on the training embeddings. It computes feature and label scaling from training data and reuses those statistics on validation. The probes predict continuous α and ζ values and report MSE for each parameter on the normalized label scale. Lower MSE indicates better parameter recovery.
+
+- `--features pooled` averages each feature map over its spatial positions.
+- `--features flattened` keeps every feature value and its position in one vector per clip.
+- `--probe both` reports both probes. Use `linear` or `knn` to run one.
+- `--diagnostics` adds median feature standard deviation, centered effective rank, and median Euclidean distance between validation clips before feature scaling. A small spread indicates nearly constant features. Effective rank describes how broadly their remaining variation is distributed. The report also includes distance divided by the square root of the feature count for comparing different readout widths.
+
+```bash
+for readout in pooled flattened; do
+    python -u evaluate.py \
+      --train embeddings/full-grid/vicreg_train.npz \
+      --val embeddings/full-grid/vicreg_val.npz \
+      --features "$readout" --probe both --diagnostics \
+      --output "embeddings/full-grid/vicreg_${readout}_metrics.json"
+done
+```
+
+Use the last linear-probe history entry and the single kNN result in each JSON report. Compare baselines using the same clips, readout, and probe settings. Use validation for development and reserve the official test split for the final comparison. For older exports that already contain two-dimensional feature vectors, omit `--features` to use them as saved.
+
+## Upstream repository instructions
+
 This is the official code repository for the paper [Representation Learning for Spatiotemporal Physical Systems](https://arxiv.org/abs/2603.13227).
 
 ## Installation

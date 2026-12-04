@@ -1,0 +1,8 @@
+{
+  "validation_clips": 1776,
+  "features_per_clip": 25088,
+  "median_feature_std": 0.000504847336120606,
+  "centered_effective_rank": 1048.4253519540123,
+  "median_euclidean_distance": 0.1171555747693622,
+  "median_distance_per_sqrt_feature_count": 0.000739656262260925
+}

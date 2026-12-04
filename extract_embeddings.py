@@ -1,4 +1,4 @@
-"""Export full active-matter encoder feature grids for evaluate.py."""
+"""Export spatially averaged active-matter encoder features for evaluate.py."""
 
 import argparse
 from tempfile import NamedTemporaryFile
@@ -36,21 +36,23 @@ def export_split(encoder, cfg, data_dir, split, output, device, batch_size, chec
             ]
 
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
-    grids = None
+    embeddings = None
     labels = np.empty((len(dataset), 2), dtype=np.float32)
     offset = 0
     for index, batch in enumerate(loader, start=1):
-        features = encoder(batch["context"].to(device=device, dtype=torch.float32)).cpu().numpy()
-        if grids is None:
-            grids = np.empty((len(dataset), *features.shape[1:]), dtype=features.dtype)
-        end = offset + len(features)
-        grids[offset:end] = features
+        features = encoder(batch["context"].to(device=device, dtype=torch.float32))
+        # Average over spatial positions before transferring features to CPU.
+        pooled = features.flatten(2).mean(dim=2).cpu().numpy()
+        if embeddings is None:
+            embeddings = np.empty((len(dataset), pooled.shape[1]), dtype=pooled.dtype)
+        end = offset + len(pooled)
+        embeddings[offset:end] = pooled
         labels[offset:end] = batch["physical_params"].numpy()
         offset = end
         if index % 100 == 0 or index == len(loader):
             print(f"{split}: {index}/{len(loader)} batches", flush=True)
 
-    if grids is None or offset != len(dataset):
+    if embeddings is None or offset != len(dataset):
         raise ValueError(f"Incomplete or empty {split} export: {offset} clips.")
     # The loader's index stores (file, simulation within file, starting frame).
     clip_ids = np.asarray(dataset.index, dtype=str)
@@ -59,7 +61,8 @@ def export_split(encoder, cfg, data_dir, split, output, device, batch_size, chec
         try:
             np.savez(
                 handle,
-                embeddings=grids,
+                embeddings=embeddings,
+                readout="pooled",
                 labels=labels,
                 label_names=np.array(["alpha", "zeta"]),
                 clip_ids=clip_ids,

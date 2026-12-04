@@ -8,7 +8,10 @@ from collections import defaultdict
 
 from physics_jepa.utils.model_utils import ConvEncoder, ConvPredictor, ConvDecoder
 
-def get_model_and_loss_cnn(dims, num_res_blocks, num_frames, in_chans=2, sim_coeff=25, std_coeff=25, cov_coeff=1):
+def get_model_and_loss_cnn(
+    dims, num_res_blocks, num_frames, in_chans=2, sim_coeff=25, std_coeff=25,
+    cov_coeff=1, zscore_for_cov=False,
+):
     encoder = ConvEncoder(
         dims=dims,
         in_chans=in_chans,
@@ -19,6 +22,8 @@ def get_model_and_loss_cnn(dims, num_res_blocks, num_frames, in_chans=2, sim_coe
                 sim_coeff=sim_coeff,
                 std_coeff=std_coeff,
                 cov_coeff=cov_coeff,
+                # Keep feature scaling confined to the redundancy penalty.
+                zscore_for_cov=zscore_for_cov,
                 n_chunks=5)
     predictor = ConvPredictor(dims=list(reversed(encoder.dims))[:2])
     

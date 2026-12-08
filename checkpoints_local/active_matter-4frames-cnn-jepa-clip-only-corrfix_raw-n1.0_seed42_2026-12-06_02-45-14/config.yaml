@@ -1,0 +1,70 @@
+dataset:
+  name: active_matter
+  num_frames: 4
+  num_frames_per_patch: 2
+  num_chans: 11
+  resolution: 224
+  offset: 1
+model:
+  dims:
+  - 16
+  - 32
+  - 64
+  - 128
+  - 128
+  num_res_blocks:
+  - 3
+  - 3
+  - 3
+  - 9
+  - 3
+  name: cnn
+  objective: jepa
+ft:
+  num_epochs: 100
+  lr: 0.001
+  batch_size: 32
+  report_every: 100
+  save_every: 10
+  head_type: linear
+  embeddings_dir: ./embeddings
+  task: regression
+  use_attentive_pooling: false
+  lr_scheduler: cosine
+  lr_scheduler_warmup_epochs: 2
+  min_lr: 0
+  weight_decay: 0.01
+  noise_std: 0.0
+  run_name: activematter-jepa-FT
+  distributed: false
+train:
+  num_epochs: 6
+  batch_size: 8
+  target_global_batch_size: 256
+  report_every: 100
+  save_every: 2
+  include_labels: false
+  sim_coeff: 2
+  std_coeff: 0
+  cov_coeff: 0
+  bcs_coeff: 1
+  num_slices: 1024
+  predict_n_steps: false
+  lr_scheduler: cosine
+  lr_scheduler_warmup_epochs: 2
+  min_lr: 1.0e-06
+  lr: 0.001
+  weight_decay: 0.05
+  noise_std: 1.0
+  run_name: clip-only-corrfix_raw-n1.0_seed42
+  distributed: false
+  resume_checkpoint: D:/jepa_local/runs/clip-only-corrfix_raw-n1.0_seed42.pt
+  zscore_for_cov: true
+  clip_std_coeff: 40
+  clip_cov_coeff: 2
+  clip_full_gradient: true
+  clip_corr_through_std: true
+out_path: D:/jepa_local/runs
+cache_path: /scratch/local/fall26/dataset_cache
+seed: 42
+dry_run: false

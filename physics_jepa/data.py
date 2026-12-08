@@ -12,7 +12,35 @@ import numpy as np
 import torch.distributed as dist
 import random
 import weakref
+import json
+from functools import partial
 from collections import OrderedDict
+
+
+def resolve_channel_stats(path):
+    """Return a channel statistics path, resolving relative paths against the repository root."""
+    if path is None:
+        return None
+    path = Path(path)
+    return path if path.is_absolute() else Path(__file__).resolve().parent.parent / path
+
+
+def load_channel_stats(path):
+    """Return per-channel (mean, std) tensors shaped (C, 1, 1, 1) from a statistics JSON."""
+    with open(resolve_channel_stats(path), "r") as f:
+        stats = json.load(f)
+    mean = torch.tensor(stats["mean"], dtype=torch.float32).view(-1, 1, 1, 1)
+    std = torch.tensor(stats["std"], dtype=torch.float32).view(-1, 1, 1, 1)
+    return mean, std
+
+
+def _seed_worker(worker_id: int, rank_offset: int = 0):
+    """Seed one DataLoader worker. Module-level so spawned workers (Windows, macOS) can pickle it."""
+    worker_seed = torch.initial_seed() % 2**32 + rank_offset
+    random.seed(worker_seed)
+    np.random.seed(worker_seed)
+    torch.manual_seed(worker_seed)
+
 
 class WellDatasetForJEPA(Dataset):
     """
@@ -37,6 +65,7 @@ class WellDatasetForJEPA(Dataset):
         stride: int = None, # temporal overlap of training examples, default is num_frames
         subset_config_path: Optional[str | Path] = None, # path to config file containing subset_indices
         noise_std: float = 0.0, # standard deviation of Gaussian noise to add
+        channel_stats: Optional[str | Path] = None, # JSON with per-channel "mean" and "std" from the training split
         # HDF5 handle/cache tuning:
         max_open_files: int = 6,
         rdcc_nbytes: int = 512 * 1024**2,
@@ -56,6 +85,12 @@ class WellDatasetForJEPA(Dataset):
         self.noise_std = float(noise_std)
         if self.noise_std > 0:
             print(f"Adding Gaussian noise with std {self.noise_std}", flush=True)
+
+        # Optional per-channel standardization, applied before any noise is added.
+        self.channel_mean = self.channel_std = None
+        if channel_stats is not None:
+            self.channel_mean, self.channel_std = load_channel_stats(channel_stats)
+            print(f"Standardizing channels with statistics from {channel_stats}", flush=True)
 
         # Load subset indices if provided
         self.subset_indices = None
@@ -235,6 +270,12 @@ class WellDatasetForJEPA(Dataset):
         if self.resolution is not None and tuple(ctx_t.shape[-2:]) != tuple(self.resolution):
             ctx_t = torch.nn.functional.interpolate(ctx_t, size=self.resolution, mode='bilinear', align_corners=False)
             tgt_t = torch.nn.functional.interpolate(tgt_t, size=self.resolution, mode='bilinear', align_corners=False)
+
+        if self.channel_mean is not None:
+            if self.channel_mean.shape[0] != ctx_t.shape[0]:
+                raise ValueError(f"Channel statistics cover {self.channel_mean.shape[0]} channels, data has {ctx_t.shape[0]}.")
+            ctx_t = (ctx_t - self.channel_mean) / self.channel_std
+            tgt_t = (tgt_t - self.channel_mean) / self.channel_std
 
         # Add Gaussian noise if specified
         if self.noise_std > 0:
@@ -625,6 +666,7 @@ def get_dataset(
     offset=None,
     subset_config_path=None,
     noise_std=0.0,
+    channel_stats=None,
 ):
 
     resolution = (resolution, resolution) if isinstance(resolution, int) else resolution
@@ -640,6 +682,7 @@ def get_dataset(
         stride=offset,
         subset_config_path=subset_config_path,
         noise_std=noise_std,
+        channel_stats=channel_stats,
     )
 
 def get_dataset_metadata(dataset_name):
@@ -677,6 +720,7 @@ def get_train_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None
         offset=cfg.dataset.get("offset", None),
         subset_config_path=cfg.dataset.get("subset_config_path", None),
         noise_std=cfg[stage].get("noise_std", 0.0),
+        channel_stats=cfg.dataset.get("channel_stats", None),
     )
 
 def get_val_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None):
@@ -696,6 +740,7 @@ def get_val_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None):
         resolution=cfg.dataset.get("resolution", None),
         offset=cfg.dataset.get("offset", None),
         noise_std=cfg[stage].get("noise_std", 0.0),
+        channel_stats=cfg.dataset.get("channel_stats", None),
     )
 
 def get_train_dataloader(
@@ -721,10 +766,11 @@ def get_train_dataloader(
         offset=None,
         subset_config_path=None,
         noise_std=0.0,
+        channel_stats=None,
     ):
     dataset = get_dataset(dataset_name,
-                          num_frames, 
-                          split="train", 
+                          num_frames,
+                          split="train",
                           include_labels=include_labels, 
                           num_examples=num_examples, 
                           predict_n_steps=predict_n_steps, 
@@ -736,6 +782,7 @@ def get_train_dataloader(
                           offset=offset,
                           subset_config_path=subset_config_path,
                           noise_std=noise_std,
+                          channel_stats=channel_stats,
                         )
     if rank == 0:
         print(f"total number of block pairs in train dataset: {len(dataset)}")
@@ -751,13 +798,7 @@ def get_train_dataloader(
             seed=seed,
         )
     
-    def worker_init_fn(worker_id: int):
-        worker_seed = torch.initial_seed() % 2**32
-        worker_seed = worker_seed + rank if rank is not None else worker_seed
-
-        random.seed(worker_seed)
-        np.random.seed(worker_seed)
-        torch.manual_seed(worker_seed)
+    worker_init_fn = partial(_seed_worker, rank_offset=rank if rank is not None else 0)
 
     loader = DataLoader(
         dataset=dataset,
@@ -794,10 +835,11 @@ def get_val_dataloader(
         resolution=None,
         offset=None,
         noise_std=0.0,
+        channel_stats=None,
     ):
-    dataset = get_dataset(dataset_name, 
-                          num_frames, 
-                          split="val", 
+    dataset = get_dataset(dataset_name,
+                          num_frames,
+                          split="val",
                           include_labels=include_labels, 
                           num_examples=num_examples, 
                           predict_n_steps=predict_n_steps, 
@@ -808,6 +850,7 @@ def get_val_dataloader(
                           resolution=resolution,
                           offset=offset,
                           noise_std=noise_std,
+                          channel_stats=channel_stats,
                         )
     if world_size == 1:
         sampler = None
@@ -820,14 +863,8 @@ def get_val_dataloader(
             num_replicas=world_size,
             seed=seed,
         )
-    
-    def worker_init_fn(worker_id: int):
-        worker_seed = torch.initial_seed() % 2**32
-        worker_seed = worker_seed + rank if world_size > 1 else worker_seed
 
-        random.seed(worker_seed)
-        np.random.seed(worker_seed)
-        torch.manual_seed(worker_seed)
+    worker_init_fn = partial(_seed_worker, rank_offset=rank if world_size > 1 else 0)
 
     val_loader = DataLoader(
         dataset=dataset,

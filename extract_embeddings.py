@@ -15,7 +15,7 @@ from physics_jepa.utils.model_utils import ConvEncoder
 
 
 @torch.inference_mode()
-def export_split(encoder, cfg, data_dir, split, output, device, batch_size, checkpoint):
+def export_split(encoder, cfg, data_dir, split, output, device, batch_size, checkpoint, num_workers=0):
     size = cfg.dataset.resolution
     resolution = (size, size) if isinstance(size, int) else tuple(size)
     dataset = WellDatasetForJEPA(
@@ -25,6 +25,8 @@ def export_split(encoder, cfg, data_dir, split, output, device, batch_size, chec
         resolution=resolution,
         stride=cfg.dataset.get("offset"),
         noise_std=0.0,
+        # Use the same input standardization the encoder was trained with, if any.
+        channel_stats=cfg.dataset.get("channel_stats"),
     )
 
     # Use explicit names so evaluate.py always gets alpha, then zeta.
@@ -35,7 +37,7 @@ def export_split(encoder, cfg, data_dir, split, output, device, batch_size, chec
                 np.asarray(scalars[name][()]).item() for name in ("alpha", "zeta")
             ]
 
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
+    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers)
     embeddings = None
     labels = np.empty((len(dataset), 2), dtype=np.float32)
     offset = 0
@@ -84,6 +86,7 @@ def main():
     parser.add_argument("--data-dir", required=True, type=Path, help="Path to active_matter")
     parser.add_argument("--output-prefix", required=True, type=Path)
     parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument("--num-workers", type=int, default=0, help="DataLoader worker processes")
     args = parser.parse_args()
 
     cfg = OmegaConf.load(args.checkpoint.with_name("config.yaml"))
@@ -102,7 +105,8 @@ def main():
     args.output_prefix.parent.mkdir(parents=True, exist_ok=True)
     for split in ("train", "val"):
         output = args.output_prefix.with_name(f"{args.output_prefix.name}_{split}.npz")
-        export_split(encoder, cfg, args.data_dir, split, output, device, args.batch_size, args.checkpoint)
+        export_split(encoder, cfg, args.data_dir, split, output, device, args.batch_size, args.checkpoint,
+                     num_workers=args.num_workers)
 
 
 if __name__ == "__main__":

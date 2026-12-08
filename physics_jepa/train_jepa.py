@@ -17,14 +17,24 @@ class JepaTrainer(Trainer):
     def pred_fn(self, batch, model_components, loss_fn):
         encoder, predictor = model_components
         ctx_embed = encoder(batch['context'])
-        tgt_embed = encoder(batch['target'])
+        if getattr(self, "target_encoder", None) is not None:
+            # EMA target encoder (train.ema_target): targets carry no gradient.
+            with torch.no_grad():
+                tgt_embed = self.target_encoder(batch['target'])
+        else:
+            tgt_embed = encoder(batch['target'])
         pred = predictor(ctx_embed)
         
+        extra = {}
+        if getattr(self, "loss_uses_context", False):
+            # train.clip_terms_on_context: clip-level terms act on the online encoder's own output.
+            extra["context"] = ctx_embed if len(ctx_embed.shape) == 5 else ctx_embed.unsqueeze(2)
+
         # Compute loss on projected embeddings
         if len(pred.shape) < 5:
-            loss_dict = loss_fn(pred.unsqueeze(2), tgt_embed.unsqueeze(2))
+            loss_dict = loss_fn(pred.unsqueeze(2), tgt_embed.unsqueeze(2), **extra)
         else:
-            loss_dict = loss_fn(pred, tgt_embed)
+            loss_dict = loss_fn(pred, tgt_embed, **extra)
 
         return pred, loss_dict
 
@@ -45,8 +55,8 @@ if __name__ == "__main__":
     
     cfg.model.objective = "jepa"
 
-    #random seeding for reproducibility
-    cfg.seed = 42
+    #random seeding for reproducibility (override with ++seed=N; defaults to 42)
+    cfg.seed = int(cfg.get("seed", 42))
     random.seed(cfg.seed)
     np.random.seed(cfg.seed)
     torch.manual_seed(cfg.seed)

@@ -68,6 +68,40 @@ done
 
 Use the last linear-probe history entry and the single kNN result in each JSON report. Compare baselines using the same clips, readout, and probe settings. Use validation for development and reserve the official test split for the final comparison. For older exports that already contain two-dimensional feature vectors, omit `--features` to use them as saved.
 
+Add `--exact-linear` (with `--probe both`) to also solve the same single linear layer by least squares. The result is stored as `linear_probe_exact` next to the 1000-step probe. The 1000-step probe has not converged for some encoders; see Finding 1 in [docs/experiment_log.md](docs/experiment_log.md).
+
+## Additional criteria and the local queue runner
+
+The experiments of 4–6 December 2026 added several anti-collapse criteria. All are opt-in through Hydra overrides; without them, training is unchanged. Definitions, settings, results and known flaws are in [docs/experiment_log.md](docs/experiment_log.md).
+
+| Override | Effect |
+|---|---|
+| `++train.resample_slices=true` | SIGReg (`model.loss=gaussian_matching`) draws fresh random directions at every step. |
+| `++model.loss=sigreg_tokens ++train.token_slices=256` | SIGReg on token embeddings. |
+| `++model.loss=cross_correlation ++train.cc_offdiag_coeff=0.005` | Barlow Twins-style loss between predictions and targets. |
+| `++train.ema_target=true ++train.ema_momentum=0.98 ++train.ema_momentum_end=1.0` | Targets come from an EMA copy of the encoder, also saved as `ConvEncoderEMA_<epoch>.pth`. |
+| `++train.clip_std_coeff=40 ++train.clip_cov_coeff=2` | Variance and correlation penalties on per-clip embeddings. Statistics use the micro-batch plus a queue of 248 past clips (`train.clip_queue_size`). |
+| `++train.clip_full_gradient=true` | Gives the clip-level terms and the coding rate their stated weight under gradient accumulation. Use it with them. |
+| `++train.clip_corr_through_std=true` | Stops the clip-level correlation term from shrinking the features. Use it with the clip-level terms. |
+| `++train.clip_terms_on_context=true` | Applies the clip-level terms to the online encoder's context embedding. Needed with an EMA target. |
+| `++train.clip_sim_coeff=20` | Adds an MSE between the pooled prediction and the pooled target. |
+| `++train.coding_rate_coeff=20 ++train.coding_rate_eps_sq=0.5` | Subtracts a coding-rate bonus on per-clip embeddings. |
+| `++dataset.channel_stats=configs/dataset/active_matter_channel_stats.json` | Standardises input channels with training-split statistics from `scripts/compute_channel_stats.py`. |
+
+`scripts/local/run_plan.py` runs a list of such configurations one after another on a single GPU. For each entry of `scripts/local/queue.json` it trains, extracts embeddings and runs `evaluate.py`, then rewrites `summary.md` in the work folder, sorted by the mean of the exact linear probe and kNN.
+
+```bash
+python scripts/local/run_plan.py --data-root /path/to/data --work-dir /path/to/work \
+    --queue scripts/local/queue.json
+```
+
+- `--data-root` is the parent folder of `active_matter`.
+- The queue file is re-read before every job, so entries can be added or reordered while the runner is going. Finished jobs are skipped, and interrupted training resumes from the last epoch checkpoint.
+- An entry looks like `{"criterion": "<name>", "overrides": [...], "seed": 43}`. Giving `overrides` defines a criterion name; later entries can reuse the name with another seed.
+- The runner sets `USER`, `PYTHONUTF8` and `WANDB_MODE=offline` itself, so it also works on Windows.
+
+A snapshot of the local results is in [results/local_runs/](results/local_runs/). The scripts behind the analysis are in [scripts/diagnostics/](scripts/diagnostics/).
+
 ## Upstream repository instructions
 
 This is the official code repository for the paper [Representation Learning for Spatiotemporal Physical Systems](https://arxiv.org/abs/2603.13227).

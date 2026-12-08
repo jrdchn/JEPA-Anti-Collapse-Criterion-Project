@@ -17,6 +17,7 @@ from omegaconf import OmegaConf
 from collections import defaultdict
 import datetime
 import gc
+import copy
 
 from .data import get_train_dataloader_from_cfg, get_val_dataloader_from_cfg, get_dataset_metadata
 from .model import get_model_and_loss_cnn, get_autoencoder
@@ -94,6 +95,7 @@ class Trainer:
         distprint(f"using gradient accumulation with {grad_accum_steps} steps", local_rank=self.rank)
 
         steps = self.train_cfg.num_epochs * self.train_cfg.steps if 'steps' in self.train_cfg else self.train_cfg.num_epochs * len(self.train_loader)
+        optimizer_updates = (steps + grad_accum_steps - 1) // grad_accum_steps
 
         # Setup cosine LR scheduler with warmup
         if self.train_cfg.get("lr_scheduler", None) == "cosine":
@@ -172,6 +174,8 @@ class Trainer:
                 if i % grad_accum_steps == 0:
                     optimizer.step()
                     optimizer.zero_grad(set_to_none=True)
+                    if self.target_encoder is not None:
+                        self._update_target_encoder(model_components[0], optimizer_updates)
 
                     # Set learning rate from schedule
                     if lr_scheduler is not None:
@@ -228,6 +232,9 @@ class Trainer:
                     OmegaConf.save(self.cfg, cfg_path)
                 for i, component in enumerate(model_components):
                     torch.save(component.state_dict(), out_path / f"{component.__class__.__name__}_{epoch}.pth")
+                if self.target_encoder is not None:
+                    torch.save(self.target_encoder.state_dict(),
+                               out_path / f"{self.target_encoder.__class__.__name__}EMA_{epoch}.pth")
 
             # Checkpointing: save progress once the epoch and validation finish.
             if resume_checkpoint:
@@ -257,6 +264,9 @@ class Trainer:
             "torch_rng": torch.get_rng_state(),
             "cuda_rng": torch.cuda.get_rng_state(self.rank),
         }
+        if self.target_encoder is not None:
+            state["target_encoder"] = self.target_encoder.state_dict()
+            state["ema_updates"] = self.ema_updates
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary_path = path.with_suffix(path.suffix + ".tmp")
         torch.save(state, temporary_path)
@@ -276,6 +286,9 @@ class Trainer:
                 if gradient is not None:
                     param.grad = gradient.to(param.device)
         optimizer.load_state_dict(state["optimizer"])
+        if self.target_encoder is not None:
+            self.target_encoder.load_state_dict(state["target_encoder"])
+            self.ema_updates = state["ema_updates"]
         if scheduler is not None:
             scheduler.load_state_dict(state["scheduler"])
         random.setstate(state["python_rng"])
@@ -421,9 +434,56 @@ class Trainer:
             raise ValueError(f"Invalid model objective: {self.cfg.model.objective}")
         
         if 'loss' in self.cfg.model and self.cfg.model.loss == 'gaussian_matching':
-            from .model import vicreg_loss_bcs
+            from .model import vicreg_loss_bcs, BCS
             from functools import partial
-            loss_fn = partial(vicreg_loss_bcs, sim_coeff=self.train_cfg.sim_coeff, bcs_coeff=self.train_cfg.bcs_coeff, num_slices=self.train_cfg.num_slices)
+            # Opt in to fresh SIGReg directions on every call via one persistent BCS.
+            bcs = BCS(num_slices=self.train_cfg.num_slices) if self.train_cfg.get("resample_slices", False) else None
+            loss_fn = partial(vicreg_loss_bcs, sim_coeff=self.train_cfg.sim_coeff, bcs_coeff=self.train_cfg.bcs_coeff, num_slices=self.train_cfg.num_slices, bcs=bcs)
+        elif self.cfg.model.get("loss") == 'sigreg_tokens':
+            # SIGReg on (B*T*H*W, C) token embeddings with fresh directions on every call.
+            from .model import sigreg_token_loss
+            from functools import partial
+            loss_fn = partial(sigreg_token_loss, sim_coeff=self.train_cfg.sim_coeff,
+                              bcs_coeff=self.train_cfg.bcs_coeff,
+                              num_slices=self.train_cfg.get("token_slices", 256), generator_state=[0])
+        elif self.cfg.model.get("loss") == 'cross_correlation':
+            # Barlow Twins-style cross-correlation between predicted and target tokens.
+            from .model import cross_correlation_loss
+            from functools import partial
+            loss_fn = partial(cross_correlation_loss, offdiag_coeff=self.train_cfg.get("cc_offdiag_coeff", 0.005))
+
+        # Opt in to per-clip variance and correlation penalties on top of the chosen loss.
+        clip_std_coeff = self.train_cfg.get("clip_std_coeff", 0.0)
+        clip_cov_coeff = self.train_cfg.get("clip_cov_coeff", 0.0)
+        # clip_sim_coeff adds a clip-level prediction error (pooled prediction vs pooled target).
+        clip_sim_coeff = self.train_cfg.get("clip_sim_coeff", 0.0)
+        # clip_full_gradient gives the clip-level terms their stated weight (see ClipVarianceCorrelation).
+        clip_full_gradient = bool(self.train_cfg.get("clip_full_gradient", False))
+        # clip_terms_on_context applies the clip penalties to the online encoder's context embedding.
+        self.loss_uses_context = bool(self.train_cfg.get("clip_terms_on_context", False))
+        if self.loss_uses_context and not (clip_std_coeff or clip_cov_coeff):
+            raise ValueError("clip_terms_on_context needs clip_std_coeff or clip_cov_coeff.")
+        if clip_std_coeff or clip_cov_coeff or clip_sim_coeff:
+            from .model import ClipVarianceCorrelation, loss_with_clip_terms
+            from functools import partial
+            # clip_corr_through_std stops the correlation term from pulling the feature scale down.
+            clip_terms = ClipVarianceCorrelation(
+                queue_size=self.train_cfg.get("clip_queue_size", 248), full_gradient=clip_full_gradient,
+                corr_through_std=bool(self.train_cfg.get("clip_corr_through_std", False)))
+            loss_fn = partial(loss_with_clip_terms, base_loss_fn=loss_fn, clip_terms=clip_terms,
+                              clip_std_coeff=clip_std_coeff, clip_cov_coeff=clip_cov_coeff,
+                              clip_sim_coeff=clip_sim_coeff)
+
+        # Opt in to a per-clip coding-rate bonus on top of the chosen loss.
+        coding_rate_coeff = self.train_cfg.get("coding_rate_coeff", 0.0)
+        if coding_rate_coeff:
+            from .model import ClipCodingRate, loss_with_coding_rate
+            from functools import partial
+            coding_rate = ClipCodingRate(queue_size=self.train_cfg.get("clip_queue_size", 248),
+                                         eps_sq=self.train_cfg.get("coding_rate_eps_sq", 0.5),
+                                         full_gradient=clip_full_gradient)
+            loss_fn = partial(loss_with_coding_rate, base_loss_fn=loss_fn, coding_rate=coding_rate,
+                              coding_rate_coeff=coding_rate_coeff)
 
         if self.world_size > 1:
             for component in model_components:
@@ -432,7 +492,27 @@ class Trainer:
             for component in model_components:
                 component = component.to(self.rank)
 
+        # Opt in to an EMA target encoder: targets come from a no-gradient, slowly updated copy.
+        self.target_encoder = None
+        self.ema_updates = 0
+        if self.train_cfg.get("ema_target", False):
+            if self.world_size > 1 or self.cfg.model.objective != 'jepa':
+                raise ValueError("ema_target is implemented for single-process JEPA training only.")
+            self.target_encoder = copy.deepcopy(model_components[0]).requires_grad_(False).eval()
+
         return model_components, loss_fn
+
+    @torch.no_grad()
+    def _update_target_encoder(self, encoder, total_updates):
+        """EMA step after each optimizer update; momentum rises linearly from start to end."""
+        start = self.train_cfg.get("ema_momentum", 0.98)
+        end = self.train_cfg.get("ema_momentum_end", 1.0)
+        momentum = start + (end - start) * min(1.0, self.ema_updates / max(1, total_updates))
+        for target, online in zip(self.target_encoder.parameters(), encoder.parameters(), strict=True):
+            target.mul_(momentum).add_(online.detach(), alpha=1 - momentum)
+        for target, online in zip(self.target_encoder.buffers(), encoder.buffers(), strict=True):
+            target.copy_(online)
+        self.ema_updates += 1
 
     def time_to_completion(self, start_time, i, total_steps):
         steps_per_sec = (i + 1) / (datetime.datetime.now() - start_time).total_seconds()

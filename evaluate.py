@@ -68,6 +68,46 @@ def evaluate_linear_probe(x_train, y_train, x_val, y_val):
 
     return history
 
+def evaluate_linear_probe_exact(x_train, y_train, x_val, y_val, rcond=1e-6):
+    """Return MSE of the same single linear layer, solved exactly instead of by 1000 steps.
+
+    Features and labels are z-scored exactly as in evaluate_linear_probe. The layer's weights
+    and bias are then the least-squares solution on the training split. Directions whose
+    singular value is below rcond times the largest are treated as zero (minimum-norm
+    solution); the embeddings are stored in float32, so smaller directions are rounding noise.
+    """
+    x_train, y_train, x_val, y_val = (
+        np.asarray(values, dtype=np.float64) for values in (x_train, y_train, x_val, y_val)
+    )
+    y_mean = y_train.mean(axis=0)
+    y_std = y_train.std(axis=0)
+    if (y_std == 0).any():
+        raise ValueError("Both parameters must vary in the training split to z-score them.")
+    y_train = (y_train - y_mean) / y_std
+    y_val = (y_val - y_mean) / y_std
+
+    x_mean = x_train.mean(axis=0)
+    x_std = x_train.std(axis=0)
+    x_scale = np.where(x_std > 1e-8, x_std, 1.0)
+    x_train = (x_train - x_mean) / x_scale
+    x_val = (x_val - x_mean) / x_scale
+
+    def with_bias(features):
+        return np.concatenate([features, np.ones((len(features), 1))], axis=1)
+
+    weights, _, rank, _ = np.linalg.lstsq(with_bias(x_train), y_train, rcond=rcond)
+    train_mse = float(np.mean((with_bias(x_train) @ weights - y_train) ** 2))
+    errors = (with_bias(x_val) @ weights - y_val) ** 2
+    alpha_mse, zeta_mse = errors.mean(axis=0).tolist()
+    return {
+        "train_mse": train_mse,
+        "val_mse": float(errors.mean()),
+        "val_alpha_mse": alpha_mse,
+        "val_zeta_mse": zeta_mse,
+        "rank": int(rank),
+    }
+
+
 def load_split(path, features=None):
     with np.load(path, allow_pickle=False) as split:
         embeddings = split["embeddings"]
@@ -166,6 +206,8 @@ def main():
     parser.add_argument("--features", choices=("flattened", "pooled"),
                         help="Readout for full grids (default: flattened)")
     parser.add_argument("--probe", choices=("linear", "knn", "both"), default="linear")
+    parser.add_argument("--exact-linear", action="store_true",
+                        help="With --probe both: also report the linear layer solved exactly (least squares)")
     parser.add_argument("--diagnostics", action="store_true",
                         help="Include spread, effective rank, and pairwise distance before feature scaling")
     parser.add_argument("--output", type=Path, help="Save metrics as JSON")
@@ -173,6 +215,8 @@ def main():
 
     if (args.train is None) != (args.val is None):
         parser.error("--train and --val must be provided together")
+    if args.exact_linear and args.probe != "both":
+        parser.error("--exact-linear needs --probe both")
 
     if args.train is None:
         print("Running with synthetic embeddings and labels.")
@@ -196,6 +240,8 @@ def main():
         knn = evaluate_knn_regression(*inputs)
         report = {"linear_probe": history, "knn": knn}
         summary = {"linear_probe": history[-1], "knn": knn}
+        if args.exact_linear:
+            report["linear_probe_exact"] = summary["linear_probe_exact"] = evaluate_linear_probe_exact(*inputs)
     if args.diagnostics:
         diagnostics = embedding_diagnostics(x_val)
         if args.probe == "both":

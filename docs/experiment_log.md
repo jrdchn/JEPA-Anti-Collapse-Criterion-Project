@@ -11,7 +11,8 @@ Raw files behind every number:
 | Comparison of all valid runs with the baselines | [results/local_runs/comparison.json](../results/local_runs/comparison.json) and [figures/criteria_vs_baselines.png](figures/criteria_vs_baselines.png) |
 | Final weights of every local run | [checkpoints_local/](../checkpoints_local/) |
 | Embeddings of every local run (pooled features, train and validation) | [results/local_runs/](../results/local_runs/), `emb_train.npz` and `emb_val.npz` beside each `metrics.json` |
-| Mid-run checkpoints, training logs, per-term loss logs | `D:\jepa_local\` on Phuripong's PC (`runs/`, `logs/`, `wandb/`); not in the repo |
+| Training and evaluation logs of every local run | [logs_local/](../logs_local/), `<run>.log` (training console output) and `<run>-eval.log` (embedding extraction and probes) |
+| Mid-run checkpoints, per-term loss logs (wandb offline runs) | `D:\jepa_local\` on Phuripong's PC (`runs/`, `wandb/`); not in the repo |
 | Scripts that produced the analysis numbers | [scripts/diagnostics/](../scripts/diagnostics/) |
 | Who did what, including LLM use | [llm_usage_record.md](llm_usage_record.md) |
 
@@ -438,5 +439,5 @@ Then steps 2 and 3 of the [README](../README.md), with `--exact-linear` added to
 - **Prediction.** See Finding 5. The brief requires the model to remain a JEPA. The leading runs keep the predictor, the target and the prediction loss, but the prediction loss contributes little or nothing to them.
 - **Where the regulariser acts in ema-clip.** The brief's formula applies the anti-collapse term to target embeddings, predictions, or both. With an EMA target the target carries no gradient, so ema-clip applies the term to the online encoder's context embedding instead. The report should say so.
 - **Probe protocol.** The leaderboard details are not announced. Both linear probes are stored for every run.
-- **Where things are.** The code, results and final weights of the local runs are on the branch `bill` (weights in [checkpoints_local/](../checkpoints_local/), embeddings in [results/local_runs/](../results/local_runs/)). The weights after epochs 2 and 4, the training-state files and the logs are only on `D:\jepa_local`.
+- **Where things are.** The code, results and final weights of the local runs are on the branch `bill` (weights in [checkpoints_local/](../checkpoints_local/), embeddings in [results/local_runs/](../results/local_runs/), training and evaluation logs in [logs_local/](../logs_local/)). The weights after epochs 2 and 4, the training-state files and the wandb offline runs are only on `D:\jepa_local`.
 - **External ideas to cite.** The new criteria draw on VICReg, Barlow Twins, SIGReg/LeJEPA (all in the brief's reading list), EMA target encoders (BYOL, I-JEPA), the coding-rate objective (MCR²) and a memory queue of past embeddings (MoCo). The arXiv entries of the four that are not in the brief were looked up on 2026-12-07 (title, authors and date only): BYOL 2006.07733, I-JEPA 2301.08243, MCR² 2006.08558, MoCo 1911.05722. What this log attributes to those papers, such as the Barlow Twins weight of 0.005 and the usual EMA momentum of 0.996, has not been checked against their text. Check each reference before citing it.

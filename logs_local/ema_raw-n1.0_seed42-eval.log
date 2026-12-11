@@ -1,0 +1,44 @@
+
+$ D:\jepa_local\venv\Scripts\python.exe -u extract_embeddings.py --checkpoint D:\jepa_local\runs\active_matter-4frames-cnn-jepa-ema_raw-n1.0_seed42_2026-12-05_12-05-46\ConvEncoder_5.pth --data-dir C:\jepa_local\data\active_matter --output-prefix D:\jepa_local\results\ema_raw-n1.0_seed42\emb --num-workers 6 --batch-size 16
+Extracting on cuda
+Found 12950 examples
+Physical params: {'active_matter_L_10.0_zeta_1.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_1.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_1.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_1.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_1.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(9.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(9.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(9.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(9.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(9.0)]}
+train: 100/810 batches
+train: 200/810 batches
+train: 300/810 batches
+train: 400/810 batches
+train: 500/810 batches
+train: 600/810 batches
+train: 700/810 batches
+train: 800/810 batches
+train: 810/810 batches
+Saved 12950 examples to D:\jepa_local\results\ema_raw-n1.0_seed42\emb_train.npz
+Found 1776 examples
+Physical params: {'active_matter_L_10.0_zeta_1.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_1.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(9.0)]}
+val: 100/111 batches
+val: 111/111 batches
+Saved 1776 examples to D:\jepa_local\results\ema_raw-n1.0_seed42\emb_val.npz
+
+$ D:\jepa_local\venv\Scripts\python.exe evaluate.py --train D:\jepa_local\results\ema_raw-n1.0_seed42\emb_train.npz --val D:\jepa_local\results\ema_raw-n1.0_seed42\emb_val.npz --probe both --diagnostics --output D:\jepa_local\results\ema_raw-n1.0_seed42\metrics.json
+{
+  "linear_probe": {
+    "epoch": 1000,
+    "train_mse": 0.3208179771900177,
+    "val_mse": 0.32435184717178345,
+    "val_alpha_mse": 0.1093536838889122,
+    "val_zeta_mse": 0.5393499732017517
+  },
+  "knn": {
+    "val_mse": 0.3126443326473236,
+    "val_alpha_mse": 0.10362137109041214,
+    "val_zeta_mse": 0.5216691493988037
+  },
+  "diagnostics": {
+    "validation_clips": 1776,
+    "features_per_clip": 128,
+    "median_feature_std": 0.0491395186471128,
+    "centered_effective_rank": 19.861561274098037,
+    "median_euclidean_distance": 0.8153174344696312,
+    "median_distance_per_sqrt_feature_count": 0.07206456084163684
+  }
+}

@@ -1,0 +1,44 @@
+
+$ D:\jepa_local\venv\Scripts\python.exe -u extract_embeddings.py --checkpoint C:\Users\Phuripong\Documents\JEPA-Anti-Collapse-Criterion-Project\checkpoints\active_matter-4frames-cnn-jepa-no-anticollapse-6ep-seed42_2026-12-01_02-56-03\ConvEncoder_1.pth --data-dir C:\jepa_local\data\active_matter --output-prefix D:\jepa_local\results\team-no-anticollapse_ep2\emb --num-workers 6 --batch-size 16
+Extracting on cuda
+Found 12950 examples
+Physical params: {'active_matter_L_10.0_zeta_1.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_1.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_1.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_1.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_1.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(9.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(9.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(9.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(9.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(9.0)]}
+train: 100/810 batches
+train: 200/810 batches
+train: 300/810 batches
+train: 400/810 batches
+train: 500/810 batches
+train: 600/810 batches
+train: 700/810 batches
+train: 800/810 batches
+train: 810/810 batches
+Saved 12950 examples to D:\jepa_local\results\team-no-anticollapse_ep2\emb_train.npz
+Found 1776 examples
+Physical params: {'active_matter_L_10.0_zeta_1.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_1.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(1.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_11.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(11.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_13.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(13.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_15.0_alpha_-5.0.hdf5': [np.float32(-5.0), np.float32(15.0)], 'active_matter_L_10.0_zeta_17.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(17.0)], 'active_matter_L_10.0_zeta_3.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(3.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_5.0_alpha_-4.0.hdf5': [np.float32(-4.0), np.float32(5.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-2.0.hdf5': [np.float32(-2.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_7.0_alpha_-3.0.hdf5': [np.float32(-3.0), np.float32(7.0)], 'active_matter_L_10.0_zeta_9.0_alpha_-1.0.hdf5': [np.float32(-1.0), np.float32(9.0)]}
+val: 100/111 batches
+val: 111/111 batches
+Saved 1776 examples to D:\jepa_local\results\team-no-anticollapse_ep2\emb_val.npz
+
+$ D:\jepa_local\venv\Scripts\python.exe evaluate.py --train D:\jepa_local\results\team-no-anticollapse_ep2\emb_train.npz --val D:\jepa_local\results\team-no-anticollapse_ep2\emb_val.npz --probe both --diagnostics --output D:\jepa_local\results\team-no-anticollapse_ep2\metrics.json
+{
+  "linear_probe": {
+    "epoch": 1000,
+    "train_mse": 0.4080126881599426,
+    "val_mse": 0.3543039560317993,
+    "val_alpha_mse": 0.1641024798154831,
+    "val_zeta_mse": 0.5445054769515991
+  },
+  "knn": {
+    "val_mse": 0.40307191014289856,
+    "val_alpha_mse": 0.23780091106891632,
+    "val_zeta_mse": 0.5683438181877136
+  },
+  "diagnostics": {
+    "validation_clips": 1776,
+    "features_per_clip": 128,
+    "median_feature_std": 0.00010347264318664469,
+    "centered_effective_rank": 50.0580711234484,
+    "median_euclidean_distance": 0.0013161077477808702,
+    "median_distance_per_sqrt_feature_count": 0.00011632858915350094
+  }
+}

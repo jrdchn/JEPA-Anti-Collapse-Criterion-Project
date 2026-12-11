@@ -1,0 +1,2 @@
+
+$ D:\jepa_local\venv\Scripts\python.exe -u -m physics_jepa.train_jepa configs/train_activematter_fall26.yaml train.num_epochs=6 train.run_name=vicreg-corr_std-n0.0_seed42 out_path=D:/jepa_local/runs ++seed=42 train.noise_std=0.0 ++train.resume_checkpoint=D:/jepa_local/runs/vicreg-corr_std-n0.0_seed42.pt ++dataset.channel_stats=configs/dataset/active_matter_channel_stats.json ++train.zscore_for_cov=true

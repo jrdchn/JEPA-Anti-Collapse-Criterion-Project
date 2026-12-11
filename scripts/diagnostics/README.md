@@ -17,7 +17,7 @@ Two environment variables set where the scripts look. The defaults are the paths
 | `JEPA_WORK_DIR` | `D:/jepa_local` | Work folder of `scripts/local/run_plan.py`. Saved embeddings are in `results/<run>/emb_train.npz` and `emb_val.npz` under it. |
 | `THE_WELL_DATA_DIR` | `C:/jepa_local/data` | Parent folder of `active_matter`. |
 
-The scripts that read saved embeddings need those embeddings, which are not in the repo (about 16 MB per run). The lists of run names inside `whiten_check.py` and `topk_balance.py` are fixed; edit them to analyse other runs.
+The scripts that read saved embeddings need those embeddings (about 16 MB per run). The repo holds a copy of them in `results/local_runs/<run>/`, beside each `metrics.json`; the scripts read them from the work folder, in `results/<run>/` under `JEPA_WORK_DIR`. The lists of run names inside `whiten_check.py` and `topk_balance.py` are fixed; edit them to analyse other runs.
 
 ## Analysis of saved embeddings (CPU)
 

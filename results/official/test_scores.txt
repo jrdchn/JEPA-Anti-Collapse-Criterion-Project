@@ -1,0 +1,27 @@
+MSE on test
+file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
+/gpfs/scratch/ari3289/fall26/official/tcc-std160_raw-n1.0_seed42.npz  4    0.0978    0.2918  0.1948     10  0.2723  0.3818  0.3271  10
+/gpfs/scratch/ari3289/fall26/official/tcc-std160_raw-n1.0_seed43.npz  4    0.1081    0.2619  0.1850     10  0.3158  0.2697  0.2927  10
+/gpfs/scratch/ari3289/fall26/official/tcc-std160_raw-n1.0_seed44.npz  4    0.0891    0.3390  0.2141    100  0.2136  0.5511  0.3823  10
+/gpfs/scratch/ari3289/fall26/official/vicreg_raw-n1.0_seed42.npz  4    0.0762    0.3577  0.2169      1  0.1005  0.5663  0.3334  20
+/gpfs/scratch/ari3289/fall26/official/vicreg_raw-n1.0_seed43.npz  4    0.0892    0.4143  0.2518     10  0.1230  0.5883  0.3557  20
+/gpfs/scratch/ari3289/fall26/official/vicreg_raw-n1.0_seed44.npz  4    0.1123    0.3866  0.2495  0.001  0.1281  0.5693  0.3487  10
+/gpfs/scratch/ari3289/fall26/official/sigreg_raw-n1.0_seed42.npz  4    0.0977    0.5951  0.3464      1  0.1868  0.4781  0.3324  10
+/gpfs/scratch/ari3289/fall26/official/sigreg_raw-n1.0_seed43.npz  4    0.0724    0.5512  0.3118      1  0.1491  0.5537  0.3514  10
+/gpfs/scratch/ari3289/fall26/official/sigreg_raw-n1.0_seed44.npz  4    0.1061    0.6846  0.3954     10  0.2187  0.5343  0.3765  10
+/gpfs/scratch/ari3289/fall26/official/no-anticollapse_raw-n1.0_seed42.npz  4    0.1373    0.6840  0.4107      1  0.2556  0.6121  0.4339   5
+/gpfs/scratch/ari3289/fall26/official/no-anticollapse_raw-n1.0_seed43.npz  4    0.0921    0.6795  0.3858     10  0.1619  0.5186  0.3402  10
+/gpfs/scratch/ari3289/fall26/official/no-anticollapse_raw-n1.0_seed44.npz  4    0.1683    0.6668  0.4176     10  0.5984  0.5844  0.5914  10
+
+receipt tcc-std160_raw-n1.0_seed42.npz  file 1fa3c79a2ad8  score.py da90da7af110  F 4  d 128  linear 0.1948  kNN 0.3271
+receipt tcc-std160_raw-n1.0_seed43.npz  file 6dc8da3c3de3  score.py da90da7af110  F 4  d 128  linear 0.1850  kNN 0.2927
+receipt tcc-std160_raw-n1.0_seed44.npz  file f8356250d294  score.py da90da7af110  F 4  d 128  linear 0.2141  kNN 0.3823
+receipt vicreg_raw-n1.0_seed42.npz  file edb7b475edd1  score.py da90da7af110  F 4  d 128  linear 0.2169  kNN 0.3334
+receipt vicreg_raw-n1.0_seed43.npz  file c7c892cbafd7  score.py da90da7af110  F 4  d 128  linear 0.2518  kNN 0.3557
+receipt vicreg_raw-n1.0_seed44.npz  file e96468aee053  score.py da90da7af110  F 4  d 128  linear 0.2495  kNN 0.3487
+receipt sigreg_raw-n1.0_seed42.npz  file 014964f8f598  score.py da90da7af110  F 4  d 128  linear 0.3464  kNN 0.3324
+receipt sigreg_raw-n1.0_seed43.npz  file 62f7722bd23f  score.py da90da7af110  F 4  d 128  linear 0.3118  kNN 0.3514
+receipt sigreg_raw-n1.0_seed44.npz  file 9d6418c294f3  score.py da90da7af110  F 4  d 128  linear 0.3954  kNN 0.3765
+receipt no-anticollapse_raw-n1.0_seed42.npz  file 733e770ac2cb  score.py da90da7af110  F 4  d 128  linear 0.4107  kNN 0.4339
+receipt no-anticollapse_raw-n1.0_seed43.npz  file 83b20144b6fc  score.py da90da7af110  F 4  d 128  linear 0.3858  kNN 0.3402
+receipt no-anticollapse_raw-n1.0_seed44.npz  file e24e2271df05  score.py da90da7af110  F 4  d 128  linear 0.4176  kNN 0.5914

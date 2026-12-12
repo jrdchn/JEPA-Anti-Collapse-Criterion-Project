@@ -467,9 +467,13 @@ class Trainer:
             from .model import ClipVarianceCorrelation, loss_with_clip_terms
             from functools import partial
             # clip_corr_through_std stops the correlation term from pulling the feature scale down.
+            # clip_std_target is the hinge threshold gamma of the clip-level variance term (default 1.0,
+            # unchanged). Clip-level stds are about 0.05 to 0.15, so at 1.0 every feature gets the same push;
+            # a threshold near that scale pushes only the features below it.
             clip_terms = ClipVarianceCorrelation(
                 queue_size=self.train_cfg.get("clip_queue_size", 248), full_gradient=clip_full_gradient,
-                corr_through_std=bool(self.train_cfg.get("clip_corr_through_std", False)))
+                corr_through_std=bool(self.train_cfg.get("clip_corr_through_std", False)),
+                gamma=float(self.train_cfg.get("clip_std_target", 1.0)))
             loss_fn = partial(loss_with_clip_terms, base_loss_fn=loss_fn, clip_terms=clip_terms,
                               clip_std_coeff=clip_std_coeff, clip_cov_coeff=clip_cov_coeff,
                               clip_sim_coeff=clip_sim_coeff)

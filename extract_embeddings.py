@@ -87,6 +87,8 @@ def main():
     parser.add_argument("--output-prefix", required=True, type=Path)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--num-workers", type=int, default=0, help="DataLoader worker processes")
+    parser.add_argument("--splits", nargs="+", choices=("train", "val", "test"), default=["train", "val"],
+                        help="Splits to export (default: train val). Export test only for final models.")
     args = parser.parse_args()
 
     cfg = OmegaConf.load(args.checkpoint.with_name("config.yaml"))
@@ -103,7 +105,7 @@ def main():
     encoder.requires_grad_(False).eval().to(device)
 
     args.output_prefix.parent.mkdir(parents=True, exist_ok=True)
-    for split in ("train", "val"):
+    for split in args.splits:
         output = args.output_prefix.with_name(f"{args.output_prefix.name}_{split}.npz")
         export_split(encoder, cfg, args.data_dir, split, output, device, args.batch_size, args.checkpoint,
                      num_workers=args.num_workers)
